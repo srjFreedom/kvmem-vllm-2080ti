@@ -138,10 +138,9 @@ Engine-side accounting, all under `$RUN_DIR`:
 | `kv_cache_memory_bytes` | **3,758,096,384 (3.5 GiB)** | **the knob that actually sizes the KV pool.** When set, vLLM reserves exactly this many bytes, skips memory profiling, and **ignores `gpu_memory_utilization`** (the engine log says so verbatim). This is the production setting. |
 | `gpu_memory_utilization` | 0.92 | **a no-op while `kv_cache_memory_bytes` is set** — vLLM skips profiling and never reads it. It only takes effect if you remove `kv_cache_memory_bytes`, in which case it sizes the pool as a fraction of free VRAM (0.90 leaves ~2.8 GiB for the long-prefill transient; 0.96 OOMs a max-length prefill). Do not tune it expecting a window change. |
 | `kvmem.select_budget` | 36,864 | selected history per step; must be divisible by `block_tokens`, ≥ sink+recent |
-| `kvmem.sink_blocks` / `kvmem.recent_blocks` | 256 / 64 | 8,192 / 2,048 tokens head and tail kept on every retrieval, prefill and decode alike; the middle band is scored |
+| `kvmem.sink_blocks` / `kvmem.recent_blocks` | 480 / 64 | 15,360 / 2,048 tokens head and tail kept on every retrieval, prefill and decode alike; the middle band is scored |
 | `kvmem.gen_budget` | 8,192 (MTP) / 4,096 (DFlash2) | generation headroom and per-request output reserve. After a refresh the window slides by `R − lookahead − block_tokens`, so a smaller R refreshes more often: on a 128K prefill R=4K costs ~4.5 % against R=8K, and longer outputs (10K+) pay more. DFlash2 runs 4K because the 3.0 GiB pool can only give the attention group 59 pages, which fits two 42K windows + 1 page but not two 36K windows with an 8K reserve |
 | `kvmem.block_tokens` | 32 | selection grid; sink/recent/`repository_blocks` are counted in these |
-| `kvmem.sink_blocks` / `recent_blocks` | 64 / 32 | 2,048 / 1,024 tokens kept unconditionally |
 | `kvmem.repository_blocks` | 16,384 | × 32 = 524,288 nominal tokens |
 | `kvmem.cpu_read_cache_bytes` | 8 GiB | **the real history limit**, per rank and shared by all sessions on that rank; 8 GiB = 524,288 tokens = `repository_blocks × block_tokens` |
 | `query_replay_budget` (top level) | 4,096 | defaults to R; costs ~180 KiB VRAM per token — always set it |
@@ -282,7 +281,7 @@ host. The committed profiles ship the single-request defaults (`max_num_seqs=1`,
 | `kvmem.gen_budget` (R) | 8,192 (8K) |
 | window B+R | 57,344 |
 | `query_replay_budget` | 2,048 |
-| `kvmem.sink_blocks` / `recent_blocks` | 384 (12K) / 32 (1K) |
+| `kvmem.sink_blocks` / `recent_blocks` | 480 (15K) / 64 (2K) |
 | `kvmem.cpu_read_cache_bytes` | 20 GiB/rank (≈1.31M tokens) |
 | `kvmem.repository_blocks` | 16,384 |
 | `kvmem.session_capacity` | 6 |
@@ -309,7 +308,7 @@ host. The committed profiles ship the single-request defaults (`max_num_seqs=1`,
 | `kvmem.gen_budget` (R) | 4,096 (4K) |
 | window B+R | 47,104 |
 | `query_replay_budget` | 1,024 |
-| `kvmem.sink_blocks` / `recent_blocks` | 704 (22K) / 64 (2K) |
+| `kvmem.sink_blocks` / `recent_blocks` | 480 (15K) / 64 (2K) |
 | `kvmem.cpu_read_cache_bytes` | 20 GiB/rank (≈1.31M tokens) |
 | `kvmem.repository_blocks` | 16,384 |
 | `kvmem.session_capacity` | 6 |

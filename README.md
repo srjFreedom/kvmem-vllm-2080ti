@@ -202,11 +202,11 @@ the DFlash2 pool 3.0 GiB, CTX = 200K, `max_num_seqs` = 1, `session_capacity` = 1
 `prefill_chunk_tokens` = 1,024, `chat_prefill_blocks` = 32, `cpu_read_cache_bytes` = 6 GiB/rank,
 `mm_gdn_prefill_backend` = `flashqla_legacy`.
 
-The window is not all selectable. `sink_blocks` (the head) and the recent band (R) are deducted from
-B before selection, so the pure middle-selection space is `B − sink − recent`. The paper's lossless
-32K figure already includes a 1,024-token sink and a 4,096-token recent, leaving ~27K of selection;
-the shipped 36K window with a 12K sink and a 4K recent leaves 20K, below that line. Raise B or lower
-the sink to recover selection space.
+The window is not all selectable. `sink_blocks` (the head) and `recent_blocks` (the tail) are deducted
+from B before selection, so the pure middle-selection space is `B − sink − recent`. The paper's
+lossless 32K figure already includes a 1,024-token sink and a 4,096-token recent, leaving ~27K of
+selection; the shipped 36K window with a 15K sink and a 2K recent leaves 19K, below that line. Raise
+B or lower the sink to recover selection space.
 
 > `query_replay_budget` defaults to R and costs ~180 KiB of VRAM per token. It caps the atomic Query
 > replay, which only exists on the token-ID path (`/v1/completions` with `kvmem_query_span`); native

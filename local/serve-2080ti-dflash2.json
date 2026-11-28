@@ -27,7 +27,7 @@
     "select_budget": 36864,
     "gen_budget": 4096,
     "repository_blocks": 16384,
-    "sink_blocks": 384,
+    "sink_blocks": 480,
     "recent_blocks": 64,
     "cpu_read_cache_bytes": 6442450944,
     "archive_backend": "cpu",
