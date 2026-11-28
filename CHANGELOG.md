@@ -1,16 +1,5 @@
 # Changelog
 
-## Unreleased
-
-Unify the retrieval bands at a 15K sink and a 2K recent.
-
-- Both shipped profiles now use `sink_blocks=480` (15,360 tokens) and
-  `recent_blocks=64` (2,048 tokens). The MTP profile previously used an 8K sink
-  and the DFlash2 profile a 12K sink. With B=36K the scored middle band is
-  `36K − 15K − 2K = 19K`.
-- The verified concurrency reference tables and the local launchers carry the
-  same bands.
-
 ## 0.6.17-rc.1
 
 Pre-release: the DFlash2 profile is now self-consistent, so the documented
