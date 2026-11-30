@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+Cancelling a request no longer kills the engine.
+
+- `SessionLedger.consume()` raised `ValueError: Worker retained a different
+  prompt checkpoint` when a retiring session reported a checkpoint position the
+  controller had not recorded. A cancellation can retire the session before the
+  last capture acknowledgement is consumed, so the mismatch is expected; the
+  ledger now fences the namespace and evicts the session (the same path as
+  `discard_shards`) instead of raising, which took the whole EngineCore down.
+
 ## 0.6.17-rc.1
 
 Pre-release: the DFlash2 profile is now self-consistent, so the documented

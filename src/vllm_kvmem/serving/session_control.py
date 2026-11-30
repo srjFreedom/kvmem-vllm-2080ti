@@ -801,7 +801,18 @@ class SessionLedger:
         if notice.history:
             expected = entry.retained_position or entry.candidate_position
             identity = entry.retained_tokens or entry.candidate_tokens
-            if (notice.history != expected or not 0 < notice.window <= notice.history or
+            if notice.history != expected:
+                # A cancellation can retire a session before the last capture
+                # acknowledgement is consumed, so the worker retains a
+                # checkpoint the controller has not recorded yet. Fence the
+                # namespace and evict it; an aborted request must never kill
+                # the engine.
+                entry.request_id, entry.phase = None, 'evicting'
+                self.commands.evictions.append(
+                    SessionEviction(entry.namespace, entry.generation, allow_missing=True))
+                del self.requests[notice.request_id]
+                return
+            if (not 0 < notice.window <= notice.history or
                     type(notice.ready_records) is not int or notice.ready_records < 0):
                 raise ValueError('Worker retained a different prompt checkpoint')
             if (type(notice.allocated_records) is not int or notice.allocated_records < 0 or
