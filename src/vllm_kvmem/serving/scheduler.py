@@ -433,6 +433,17 @@ class KVMemScheduler(Scheduler):
                 options.phase_prefill_wave_tokens, options.phase_max_wait_ms)
 
     def begin_refresh(self, request, window_tokens, *, replay_tokens=0, query_span=None, selection='chunk',mandatory_spans=(), input_tokens=(), asynchronous=False, speculative_padding=0, message_spans=(), locality_spans=(), locality_provenance=(), guided_reason='', guided_private=False, guided_boundary=None):
+        # The native picker selects whole blocks; the worker rebuilds a KVMemConfig
+        # from this window, which rejects a budget that is not a multiple of
+        # block_tokens. Callers may hand us an unaligned history extent (for
+        # example the RefreshRequired safety net uses the raw num_computed_tokens),
+        # so floor it here once instead of crashing the engine on a partial block.
+        policy = getattr(self, 'query_policy', None)
+        block = getattr(policy, 'block_tokens', 0)
+        if block and window_tokens % block:
+            window_tokens -= window_tokens % block
+            if not window_tokens:
+                window_tokens = block
         options = getattr(self, 'guided_options', None)
         if (selection == 'pressure' and request.num_computed_tokens < request.num_prompt_tokens
                 and getattr(options, 'guided_reselect', None) == 'prefill'

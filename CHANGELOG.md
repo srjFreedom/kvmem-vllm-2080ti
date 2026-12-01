@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+Raising B above the prompt length no longer crashes the engine.
+
+- The `RefreshRequired` safety net passed `min(select_budget,
+  num_computed_tokens)` straight to `begin_refresh`. When the prompt was longer
+  than the old 52K window this clamped to the aligned `select_budget`, but once
+  B grew to 60K it clamped to the raw token count (e.g. 61112), and the worker's
+  per-refresh `KVMemConfig` rejected a `select_budget` that is not a multiple of
+  `block_tokens` (`K/G must be divisible by block_tokens`), killing the
+  EngineCore. `begin_refresh` now floors the window to a whole block.
+
 Cancelling a request no longer kills the engine.
 
 - `SessionLedger.consume()` raised `ValueError: Worker retained a different
